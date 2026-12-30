@@ -55,19 +55,14 @@ function showIntroScreen(level) {
 }
 
 function showLevelVisuals(level) {
-  const frame = document.querySelector('.level-frame');
-  frame.className = 'level-frame';
-  frame.classList.add(`level-${level + 1}`);
-
-  document.querySelectorAll('.level-image').forEach(img => img.classList.add('hidden'));
-  const currentImg = document.querySelector(`.level-image-lvl-${level + 1}`);
-  if (currentImg) currentImg.classList.remove('hidden');
+  document.querySelectorAll('.level-stage').forEach(stage => {
+    stage.classList.toggle('hidden', stage.dataset.level !== String(level + 1));
+  });
+  document.querySelectorAll('.gameplay-bg').forEach((bg, i) => bg.classList.toggle('hidden', i !== level));
 }
 
-function showLevelMasks(level) {
-  document.querySelectorAll('.cat-masks').forEach(group => group.classList.add('hidden'));
-  const current = document.querySelector(`.cat-masks-lvl-${level + 1}`);
-  if (current) current.classList.remove('hidden');
+function currentStage() {
+  return document.querySelector(`.level-stage[data-level="${currentLevel + 1}"]`);
 }
 
 function updateCompleteScreen(level) {
@@ -111,16 +106,17 @@ function startLevel() {
 
   renderProgressBar(totalCats);
   showLevelVisuals(currentLevel);
-  showLevelMasks(currentLevel);
   bindMaskClicks(totalCats);
   updateCompleteScreen(currentLevel);
 }
 
 function bindMaskClicks(totalCats) {
-  const maskContainer = document.querySelector(`.cat-masks-lvl-${currentLevel + 1}`);
-  const masks = maskContainer.querySelectorAll('.cat-mask');
+  const masks = currentStage().querySelectorAll('.cat-mask');
+  masks.forEach(mask => mask.classList.remove('found'));
 
-  masks.forEach((mask, index) => {
+  masks.forEach(mask => {
+    if (mask.dataset.bound) return;
+    mask.dataset.bound = 'true';
     mask.addEventListener('click', () => {
       if (mask.classList.contains('found')) return;
 
@@ -131,7 +127,7 @@ function bindMaskClicks(totalCats) {
       foundCats++;
       document.getElementById('found-cats').textContent = foundCats;
 
-      if (foundCats >= totalCats) {
+      if (foundCats >= catCounts[currentLevel]) {
         setTimeout(() => {
           gameplay.classList.add('hidden');
           completeScreen.classList.remove('hidden');
@@ -167,6 +163,7 @@ function flyMaskToCoin(mask, index) {
     height: `${mask.offsetHeight}px`,
     background: 'rgba(255,255,102,0.9)',
     transition: 'all 0.6s ease-in-out',
+    transform: 'none',
     pointerEvents: 'none',
     zIndex: 9999,
   });
@@ -208,4 +205,9 @@ function formatTime(seconds) {
   const m = String(Math.floor(seconds / 60)).padStart(2, '0');
   const s = String(seconds % 60).padStart(2, '0');
   return `${m}:${s}`;
+}
+
+// ===== DEBUG: add ?debug to the URL to see every mask =====
+if (new URLSearchParams(location.search).has('debug')) {
+  document.body.classList.add('debug');
 }
